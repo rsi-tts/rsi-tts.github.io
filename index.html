@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dual-Loop Recursive Self-Improvement for Text-to-Speech — Audio &amp; Video Demo</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --teal: #1f6278;
+      --teal-soft: #e8f4f8;
+      --rust: #b84323;
+      --rust-soft: #fdf1ec;
+      --violet: #6d28d9;
+      --violet-soft: #f5f3ff;
+      --emerald: #047857;
+      --emerald-soft: #ecfdf5;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans CJK TC", "Noto Sans CJK SC", "PingFang HK", sans-serif;
+      margin: 0;
+      padding: 0;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.55;
+    }
+    .sticky-nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+    }
+    .sticky-nav-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .nav-brand {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--teal);
+      letter-spacing: -0.01em;
+    }
+    .nav-links {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .nav-links a:hover {
+      color: var(--teal);
+      background: var(--teal-soft);
+      border-color: #cbe4ed;
+    }
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 28px 22px 68px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 {
+      font-size: 30px;
+      margin: 0;
+      letter-spacing: -0.015em;
+      color: #0b192c;
+    }
+    h2 {
+      font-size: 21px;
+      margin: 38px 0 8px;
+      padding-bottom: 7px;
+      border-bottom: 2px solid var(--teal);
+      color: #0f172a;
+      scroll-margin-top: 62px;
+    }
+    h3 {
+      font-size: 16.5px;
+      margin: 20px 0 8px;
+      color: var(--teal);
+    }
+    p.sec-desc {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 12px;
+    }
+    .hero-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+    }
+    .video-frame {
+      background: #0f172a;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+      max-width: 1200px;
+      margin: 0 auto 18px;
+    }
+    .video-frame video {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 720px;
+    }
+    .hero-ab-wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+    .hero-utt-banner {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 14.5px;
+    }
+    .hero-ab-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1.2fr;
+      gap: 12px;
+    }
+    @media (max-width: 960px) {
+      .hero-ab-grid { grid-template-columns: 1fr; }
+    }
+    .ab-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #f8fafc;
+    }
+    .ab-card.is-before {
+      background: var(--rust-soft);
+      border-color: #f3c4b3;
+    }
+    .ab-card.is-after {
+      background: var(--emerald-soft);
+      border-color: #a7f3d0;
+    }
+    .ab-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13.5px;
+      margin-bottom: 10px;
+    }
+    .ab-card audio {
+      width: 100%;
+      height: 36px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      margin-bottom: 16px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.2px;
+    }
+    th {
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 10px 7px;
+      text-align: center;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    th.id-th {
+      width: 56px;
+      min-width: 56px;
+      text-align: center;
+    }
+    th.txt-th {
+      text-align: left;
+      min-width: 300px;
+    }
+    th.hl {
+      background: var(--teal);
+    }
+    td {
+      padding: 10px 7px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      text-align: center;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fbfdff; }
+    td.id-col {
+      text-align: center;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    .id-pill {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.8px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: var(--teal-soft);
+      color: var(--teal);
+      border: 1px solid #c5e1eb;
+    }
+    .id-pill.is-hard {
+      background: var(--rust-soft);
+      color: var(--rust);
+      border-color: #f2c3b3;
+    }
+    .id-pill.is-edit {
+      background: var(--violet-soft);
+      color: var(--violet);
+      border-color: #ddd6fe;
+    }
+    .id-pill.is-gt {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border-color: #a7f3d0;
+    }
+    th.gt-th {
+      background: #065f46;
+    }
+    td.txt-col {
+      text-align: left;
+      min-width: 290px;
+      max-width: 440px;
+    }
+    .utt-text {
+      font-size: 14px;
+      color: #0f172a;
+      line-height: 1.5;
+    }
+    .utt-meta {
+      margin-top: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: #64748b;
+      word-break: break-all;
+    }
+    .mini-cap {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .mini-cap.is-hl { color: var(--teal); }
+    audio {
+      width: 148px;
+      height: 34px;
+    }
+    .table-8col td.txt-col {
+      min-width: 240px;
+      max-width: 340px;
+    }
+    .table-8col audio {
+      width: 124px;
+      height: 34px;
+    }
+    h3 {
+      scroll-margin-top: 62px;
+    }
+    .na { color: #94a3b8; }
+    footer {
+      margin-top: 48px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <nav class="sticky-nav">
+    <div class="sticky-nav-inner">
+      <span class="nav-brand">Dual-Loop RSI · Syllable-Thinking TTS</span>
+      <div class="nav-links">
+        <a href="#sec-video">1. Studio Walkthrough</a>
+        <a href="#sec-multi">2. Multilingual &amp; Code-Switch</a>
+        <a href="#sec-table2-gt">2E. Table 2 + GT</a>
+        <a href="#sec-hard">3. Hard &amp; Long Stress Test</a>
+        <a href="#sec-edit">4. Surgical Editing</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <header>
+      <h1>Dual-Loop Recursive Self-Improvement for Text-to-Speech</h1>
+    </header>
+
+    <!-- SECTION 1: INTERACTIVE STUDIO WALKTHROUGH VIDEO + EXACT MP4 BEFORE/AFTER PAIR -->
+    <h2 id="sec-video">1. Interactive Dual-Loop RSI Studio Walkthrough &amp; Repair Audio Pair</h2>
+    <p class="sec-desc">Live 4K screen recording of our local Dual-Loop RSI Studio demonstrating end-to-end online serving, Multi-Level Reflector failure pinpointing, interactive pronunciation override, prefix-locked unit repair, and verified trajectory consolidation on a 44-character Mandarin tongue-twister. The two audio clips below are the exact <strong>Initial (Before Repair)</strong> and <strong>Passed (After Repair)</strong> recordings played in the video.</p>
+    <div class="hero-card">
+      <div class="video-frame">
+        <video controls preload="metadata" playsinline>
+          <source src="media/rsi_studio_walkthrough.mp4" type="video/mp4">
+          Your browser does not support HTML5 video playback.
+        </video>
+      </div>
+      <div class="hero-ab-wrap">
+        <div class="hero-utt-banner">
+          <strong>Target Text:</strong> 南岸栏缠船，船缠南岸栏。南岸缠船船缠岸，船缠南岸船难还。若要缠船伴俺还，盼解南岸缠船栏。
+        </div>
+        <div class="hero-ab-grid">
+          <div class="ab-card">
+            <div class="ab-card-head">
+              <span>Reference Prompt</span>
+            </div>
+            <audio controls preload="metadata" src="audio/hero_walkthrough/prompt.wav"></audio>
+          </div>
+          <div class="ab-card is-before">
+            <div class="ab-card-head">
+              <span>Initial &middot; Before Repair (1&times; Stage 1)</span>
+            </div>
+            <audio controls preload="metadata" src="audio/hero_walkthrough/pass0.wav"></audio>
+          </div>
+          <div class="ab-card is-after">
+            <div class="ab-card-head">
+              <span>Passed &middot; After Dual-Loop RSI Repair</span>
+            </div>
+            <audio controls preload="metadata" src="audio/hero_walkthrough/final.wav"></audio>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 2: STANDARD MULTILINGUAL COMPARISON + CODE-SWITCH -->
+    <h2 id="sec-multi">2. Standard Multilingual Comparison</h2>
+    <p class="sec-desc">Zero-shot synthesis across Cantonese, Mandarin, English, and Cantonese&ndash;English Code-Switch using unseen reference prompts. All baselines and Stage&nbsp;1 run 1&times; single-pass inference; <strong>Dual-Loop RSI (Active)</strong> enables self-verified online Repair without oracle phoneme inputs or ASR feedback.</p>
+    
+        <div class="subtable-block">
+          <h3>2A. Cantonese</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="id-th">#</th>
+                  <th class="txt-th">Text</th>
+                  <th>Reference<br>Prompt</th>
+                  <th>CosyVoice3<br>(Official)</th>
+                  <th>Ming-3.0-TTS<br>(0.5B)</th>
+                  <th>CosyVoice3<br>(Same-Data SFT)</th>
+                  <th>Syllable-Thinking<br>(Stage&nbsp;1, 1&times;)</th>
+                  <th class="hl">Dual-Loop RSI<br>(Active)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="id-col"><span class="id-pill">01</span></td><td class="txt-col"><div class="utt-text">納米技術嘅應用範圍非常廣泛，從醫療到電子產品，今集我哋會同大家分享呢方面嘅最新突破。</div><div class="utt-meta">MiniMax &middot; minimax_yue_091</div></td><td><audio controls preload="none" src="audio/std_yue/01/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/01/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/01/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/01/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/01/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/01/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill">02</span></td><td class="txt-col"><div class="utt-text">我琴日买咗件新衫，但系着上身觉得唔系咁啱着，你觉得我应该点算好呢？</div><div class="utt-meta">MiniMax &middot; minimax_yue_031</div></td><td><audio controls preload="none" src="audio/std_yue/02/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/02/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/02/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/02/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/02/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/02/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill">03</span></td><td class="txt-col"><div class="utt-text">喺我哋嘅播客節目入面，我哋會同各位聽眾分享最新嘅科技資訊同埋科學突破。</div><div class="utt-meta">MiniMax &middot; minimax_yue_079</div></td><td><audio controls preload="none" src="audio/std_yue/03/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/03/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/03/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/03/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/03/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/03/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill">04</span></td><td class="txt-col"><div class="utt-text">後來曹操下令禁止陪葬。</div><div class="utt-meta">CV20 &middot; common_voice_yue_31939303</div></td><td><audio controls preload="none" src="audio/std_yue/04/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/04/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/04/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/04/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/04/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/04/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill">05</span></td><td class="txt-col"><div class="utt-text">噉，不如試下好聲好氣求下我？</div><div class="utt-meta">CV20 &middot; common_voice_yue_41040199</div></td><td><audio controls preload="none" src="audio/std_yue/05/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/05/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/05/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/05/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/05/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_yue/05/rsi.wav"></audio></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+    
+        <div class="subtable-block">
+          <h3>2B. Mandarin</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="id-th">#</th>
+                  <th class="txt-th">Text</th>
+                  <th>Reference<br>Prompt</th>
+                  <th>CosyVoice3<br>(Official)</th>
+                  <th>Ming-3.0-TTS<br>(0.5B)</th>
+                  <th>CosyVoice3<br>(Same-Data SFT)</th>
+                  <th>Syllable-Thinking<br>(Stage&nbsp;1, 1&times;)</th>
+                  <th class="hl">Dual-Loop RSI<br>(Active)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="id-col"><span class="id-pill">01</span></td><td class="txt-col"><div class="utt-text">哦我明白，不懂花性的人可养不好花。</div><div class="utt-meta">Seed-TTS-Eval &middot; 00004629-00000078</div></td><td><audio controls preload="none" src="audio/std_zh/01/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/01/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/01/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/01/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/01/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/01/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill">02</span></td><td class="txt-col"><div class="utt-text">海浪轻轻拍打着沙滩，留下一串串转瞬即逝的泡沫和一个神秘的玻璃瓶。</div><div class="utt-meta">MiniMax &middot; minimax_zh_092</div></td><td><audio controls preload="none" src="audio/std_zh/02/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/02/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/02/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/02/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/02/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/02/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill">03</span></td><td class="txt-col"><div class="utt-text">昨日股市出现大幅波动，分析师认为这与国际贸易局势不确定性有关。</div><div class="utt-meta">MiniMax &middot; minimax_zh_079</div></td><td><audio controls preload="none" src="audio/std_zh/03/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/03/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/03/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/03/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/03/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/03/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill">04</span></td><td class="txt-col"><div class="utt-text">愿这些故事激励我们每一个人，为建设更加美好的社会贡献自己的力量。感谢您的收看，再见。</div><div class="utt-meta">MiniMax &middot; minimax_zh_029</div></td><td><audio controls preload="none" src="audio/std_zh/04/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/04/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/04/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/04/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/04/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/04/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill">05</span></td><td class="txt-col"><div class="utt-text">科学家在实验室里工作了整整三天三夜，终于在显微镜下发现了那个关键的蛛丝马迹。</div><div class="utt-meta">MiniMax &middot; minimax_zh_094</div></td><td><audio controls preload="none" src="audio/std_zh/05/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/05/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/05/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/05/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/05/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_zh/05/rsi.wav"></audio></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+    
+        <div class="subtable-block">
+          <h3>2C. English</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="id-th">#</th>
+                  <th class="txt-th">Text</th>
+                  <th>Reference<br>Prompt</th>
+                  <th>CosyVoice3<br>(Official)</th>
+                  <th>Ming-3.0-TTS<br>(0.5B)</th>
+                  <th>CosyVoice3<br>(Same-Data SFT)</th>
+                  <th>Syllable-Thinking<br>(Stage&nbsp;1, 1&times;)</th>
+                  <th class="hl">Dual-Loop RSI<br>(Active)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="id-col"><span class="id-pill">01</span></td><td class="txt-col"><div class="utt-text">The historic castle stands majestically on the hilltop, its stone walls telling stories of medieval knights and royal banquets.</div><div class="utt-meta">MiniMax &middot; minimax_en_080</div></td><td><audio controls preload="none" src="audio/std_en/01/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/01/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/01/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/01/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/01/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/01/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill">02</span></td><td class="txt-col"><div class="utt-text">The tech giant unveiled its newest smartphone model today, featuring breakthrough battery technology and enhanced camera capabilities.</div><div class="utt-meta">MiniMax &middot; minimax_en_051</div></td><td><audio controls preload="none" src="audio/std_en/02/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/02/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/02/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/02/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/02/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/02/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill">03</span></td><td class="txt-col"><div class="utt-text">Breaking news: Scientists have discovered a new species of deep-sea creatures living near hydrothermal vents in the Pacific Ocean.</div><div class="utt-meta">MiniMax &middot; minimax_en_045</div></td><td><audio controls preload="none" src="audio/std_en/03/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/03/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/03/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/03/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/03/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/03/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill">04</span></td><td class="txt-col"><div class="utt-text">Dance as if no one is watching, work as if never need money, Love as if never been hurt.</div><div class="utt-meta">MiniMax &middot; minimax_en_016</div></td><td><audio controls preload="none" src="audio/std_en/04/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/04/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/04/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/04/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/04/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/04/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill">05</span></td><td class="txt-col"><div class="utt-text">Thank you for helping me move last weekend, I couldn&#x27;t have done it without your assistance.</div><div class="utt-meta">MiniMax &middot; minimax_en_040</div></td><td><audio controls preload="none" src="audio/std_en/05/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/05/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/05/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/05/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/05/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_en/05/rsi.wav"></audio></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+    
+        <div class="subtable-block">
+          <h3>2D. Code-Switch</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="id-th">#</th>
+                  <th class="txt-th">Text</th>
+                  <th>Reference<br>Prompt</th>
+                  <th>CosyVoice3<br>(Official)</th>
+                  <th>Ming-3.0-TTS<br>(0.5B)</th>
+                  <th>CosyVoice3<br>(Same-Data SFT)</th>
+                  <th>Syllable-Thinking<br>(Stage&nbsp;1, 1&times;)</th>
+                  <th class="hl">Dual-Loop RSI<br>(Active)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="id-col"><span class="id-pill">01</span></td><td class="txt-col"><div class="utt-text">香港固然有 financial stability，但係政府更需要著重嘅係 economic diversity。</div><div class="utt-meta">MCE &middot; 939ab930-dde4-4bc4-8a5e-c9c9f394e3a0</div></td><td><audio controls preload="none" src="audio/std_cs/01/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/01/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/01/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/01/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/01/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/01/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill">02</span></td><td class="txt-col"><div class="utt-text">Communication, 溝通，能有效同同事交流，保持良好嘅工作關係，多謝你嘅理解。</div><div class="utt-meta">MCE &middot; 0ef0ab9e-861e-4efa-a4a5-f615c6992803</div></td><td><audio controls preload="none" src="audio/std_cs/02/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/02/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/02/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/02/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/02/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/02/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill">03</span></td><td class="txt-col"><div class="utt-text">To Kill a Mockingbird，唔只係都講法律嘅正義，佢更加反映咗美國 三十 年代嘅景象。</div><div class="utt-meta">MCE &middot; dcd81488-1c8a-428e-bf5c-ba0b04dc2aff</div></td><td><audio controls preload="none" src="audio/std_cs/03/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/03/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/03/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/03/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/03/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/03/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill">04</span></td><td class="txt-col"><div class="utt-text">我愛好讀書，我偏向喺閒暇時間翻開一本novel或者non fiction，感到舒適和自由。</div><div class="utt-meta">MCE &middot; 4cab8098-74db-4a57-b55a-6b6019ba4b3b</div></td><td><audio controls preload="none" src="audio/std_cs/04/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/04/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/04/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/04/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/04/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/04/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill">05</span></td><td class="txt-col"><div class="utt-text">今個月頭到而家冇幾日冇raining啦，真係rainy season入侵咗我地嘅生活啊!</div><div class="utt-meta">MCE &middot; 359f1014-6135-46a5-9f5a-c684342cfc09</div></td><td><audio controls preload="none" src="audio/std_cs/05/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/05/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/05/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/05/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/05/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/std_cs/05/rsi.wav"></audio></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="subtable-block">
+          <h3 id="sec-table2-gt">2E. Table 2 Evaluation Set (with Human Ground Truth)</h3>
+          <p class="sec-desc">Twelve utterances drawn directly from the 30-item blind human listening subset of Table&nbsp;2 (exact 1:1:1 language balance: 2 Cantonese CV20 + 2 Code-Switch MCE + 4 Mandarin AISHELL-2 + 4 English LibriTTS) with all seven evaluated systems, including Human Ground Truth and Syllable-Thinking Stage&nbsp;0.</p>
+          <div class="table-wrap table-8col">
+            <table>
+              <thead>
+                <tr>
+                  <th class="id-th">#</th>
+                  <th class="txt-th">Text &amp; Utterance ID</th>
+                  <th>Reference<br>Prompt</th>
+                  <th class="gt-th">Ground Truth<br>(Human)</th>
+                  <th>CosyVoice3<br>(Official)</th>
+                  <th>Ming-3.0-TTS<br>(0.5B)</th>
+                  <th>CosyVoice3<br>(Same-Data SFT)</th>
+                  <th>Syllable-Thinking<br>(Stage&nbsp;0, 1&times;)</th>
+                  <th>Syllable-Thinking<br>(Stage&nbsp;1, 1&times;)</th>
+                  <th class="hl">DL-RSI<br>(Active)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="id-col"><span class="id-pill is-gt">01</span></td><td class="txt-col"><div class="utt-text">橫睇掂睇都係個完美主義者。</div><div class="utt-meta">Cantonese &middot; CV20 &middot; common_voice_yue_38960825</div></td><td><audio controls preload="none" src="audio/t2_gt/01/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/01/gt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/01/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/01/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/01/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/01/stage0.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/01/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/01/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-gt">02</span></td><td class="txt-col"><div class="utt-text">同研發冇關係。</div><div class="utt-meta">Cantonese &middot; CV20 &middot; common_voice_yue_33496281</div></td><td><audio controls preload="none" src="audio/t2_gt/02/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/02/gt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/02/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/02/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/02/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/02/stage0.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/02/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/02/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-gt">03</span></td><td class="txt-col"><div class="utt-text">香港固然有 financial stability，但係政府更需要著重嘅係 economic diversity。</div><div class="utt-meta">Code-Switch &middot; MCE &middot; 939ab930-dde4-4bc4-8a5e-c9c9f394e3a0</div></td><td><audio controls preload="none" src="audio/t2_gt/03/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/03/gt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/03/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/03/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/03/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/03/stage0.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/03/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/03/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-gt">04</span></td><td class="txt-col"><div class="utt-text">Strategic planning, 戰略計劃，着眼長遠，穩步前進。</div><div class="utt-meta">Code-Switch &middot; MCE &middot; 10197b00-01ea-470f-a909-4bbfb035bf9f</div></td><td><audio controls preload="none" src="audio/t2_gt/04/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/04/gt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/04/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/04/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/04/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/04/stage0.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/04/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/04/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-gt">05</span></td><td class="txt-col"><div class="utt-text">会议决定明年召开全市第十一次党代会。</div><div class="utt-meta">Mandarin &middot; AISHELL-2 &middot; IC0624W0223</div></td><td><audio controls preload="none" src="audio/t2_gt/05/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/05/gt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/05/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/05/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/05/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/05/stage0.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/05/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/05/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-gt">06</span></td><td class="txt-col"><div class="utt-text">百分之七十九点八受访者认同人民英雄是至高无上的荣誉。</div><div class="utt-meta">Mandarin &middot; AISHELL-2 &middot; IC0013W0439</div></td><td><audio controls preload="none" src="audio/t2_gt/06/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/06/gt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/06/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/06/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/06/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/06/stage0.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/06/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/06/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-gt">07</span></td><td class="txt-col"><div class="utt-text">受多方面条件的限制。</div><div class="utt-meta">Mandarin &middot; AISHELL-2 &middot; IC9022W0149</div></td><td><audio controls preload="none" src="audio/t2_gt/07/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/07/gt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/07/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/07/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/07/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/07/stage0.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/07/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/07/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-gt">08</span></td><td class="txt-col"><div class="utt-text">下同车号八八八九的法拉利上路。</div><div class="utt-meta">Mandarin &middot; AISHELL-2 &middot; IC0860W0478</div></td><td><audio controls preload="none" src="audio/t2_gt/08/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/08/gt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/08/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/08/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/08/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/08/stage0.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/08/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/08/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-gt">09</span></td><td class="txt-col"><div class="utt-text">That was to keep the dear ones from quarreling all through the year.</div><div class="utt-meta">English &middot; LibriTTS &middot; 5731_50776_000040_000001</div></td><td><audio controls preload="none" src="audio/t2_gt/09/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/09/gt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/09/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/09/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/09/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/09/stage0.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/09/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/09/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-gt">10</span></td><td class="txt-col"><div class="utt-text">You must pass close by them, for there is no other channel; but those who listen to that song are lost.</div><div class="utt-meta">English &middot; LibriTTS &middot; 8193_116804_000036_000004</div></td><td><audio controls preload="none" src="audio/t2_gt/10/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/10/gt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/10/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/10/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/10/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/10/stage0.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/10/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/10/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-gt">11</span></td><td class="txt-col"><div class="utt-text">On the third day I set out with Jack to Shark Isle, with a view to seek for the strange ship which he said he knew must be in some place not far from the coast.</div><div class="utt-meta">English &middot; LibriTTS &middot; 7436_97467_000014_000000</div></td><td><audio controls preload="none" src="audio/t2_gt/11/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/11/gt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/11/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/11/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/11/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/11/stage0.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/11/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/11/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-gt">12</span></td><td class="txt-col"><div class="utt-text">A few moments later, Basque announced that dinner was served.</div><div class="utt-meta">English &middot; LibriTTS &middot; 5393_19219_000035_000000</div></td><td><audio controls preload="none" src="audio/t2_gt/12/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/12/gt.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/12/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/12/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/12/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/12/stage0.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/12/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/t2_gt/12/rsi.wav"></audio></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+    <!-- SECTION 3: HARD & LONG SENTENCES / TONGUE-TWISTERS (3 LANGUAGE SUB-TABLES) -->
+    <h2 id="sec-hard">3. Hard &amp; Long Sentences / Tongue-Twisters Stress Test</h2>
+    <p class="sec-desc">Challenging long multi-clause utterances across Cantonese, Mandarin, and English, alongside extreme Mandarin tongue-twisters and repetitive stress cases where localized prefix-locked Repair restores accurate articulation.</p>
+    
+        <div class="subtable-block">
+          <h3>3A. Cantonese</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="id-th">#</th>
+                  <th class="txt-th">Text</th>
+                  <th>Reference<br>Prompt</th>
+                  <th>CosyVoice3<br>(Official)</th>
+                  <th>Ming-3.0-TTS<br>(0.5B)</th>
+                  <th>CosyVoice3<br>(Same-Data SFT)</th>
+                  <th>Syllable-Thinking<br>(Stage&nbsp;1, 1&times;)</th>
+                  <th class="hl">Dual-Loop RSI<br>(Active)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="id-col"><span class="id-pill is-hard">01</span></td><td class="txt-col"><div class="utt-text">有一日，老渔夫喺海上遇到一场突如其来嘅风暴，佢嘅小船被巨浪打翻，佢就咁被冲到一个从来冇人去过嘅神秘小岛。</div><div class="utt-meta">MiniMax &middot; minimax_yue_068</div></td><td><audio controls preload="none" src="audio/hard_yue/01/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/hard_yue/01/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/hard_yue/01/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/hard_yue/01/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/hard_yue/01/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/hard_yue/01/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-hard">02</span></td><td class="txt-col"><div class="utt-text">本港一间科技公司成功研发出新型可再生能源装置，有望大幅降低能源成本，为环保事业带来新突破。</div><div class="utt-meta">MiniMax &middot; minimax_yue_052</div></td><td><audio controls preload="none" src="audio/hard_yue/02/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/hard_yue/02/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/hard_yue/02/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/hard_yue/02/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/hard_yue/02/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/hard_yue/02/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-hard">03</span></td><td class="txt-col"><div class="utt-text">喺我哋嘅科普播客入面，我哋會用簡單易明嘅方式解釋複雜嘅科學概念，等所有聽眾都能夠理解。</div><div class="utt-meta">MiniMax &middot; minimax_yue_087</div></td><td><audio controls preload="none" src="audio/hard_yue/03/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/hard_yue/03/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/hard_yue/03/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/hard_yue/03/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/hard_yue/03/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/hard_yue/03/rsi.wav"></audio></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+    
+        <div class="subtable-block">
+          <h3>3B. Mandarin</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="id-th">#</th>
+                  <th class="txt-th">Text</th>
+                  <th>Reference<br>Prompt</th>
+                  <th>CosyVoice3<br>(Official)</th>
+                  <th>Ming-3.0-TTS<br>(0.5B)</th>
+                  <th>CosyVoice3<br>(Same-Data SFT)</th>
+                  <th>Syllable-Thinking<br>(Stage&nbsp;1, 1&times;)</th>
+                  <th class="hl">Dual-Loop RSI<br>(Active)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="id-col"><span class="id-pill is-hard">01</span></td><td class="txt-col"><div class="utt-text">南岸栏缠船，船缠南岸栏。南岸缠船船缠岸，船缠南岸船难还。若要缠船伴俺还，盼解南岸缠船栏。</div><div class="utt-meta">Seed-TTS-Eval (Hard) &middot; raokouling-0027</div></td><td><audio controls preload="none" src="audio/hard_zh/01/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/hard_zh/01/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/hard_zh/01/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/hard_zh/01/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/hard_zh/01/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/hard_zh/01/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-hard">02</span></td><td class="txt-col"><div class="utt-text">谁眼圆山前有个阎圆眼，山后有个阎眼圆，二人山前来比眼，不知是阎圆眼的眼圆，还是阎眼圆的眼圆。</div><div class="utt-meta">Seed-TTS-Eval (Hard) &middot; raokouling-0134</div></td><td><audio controls preload="none" src="audio/hard_zh/02/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/hard_zh/02/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/hard_zh/02/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/hard_zh/02/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/hard_zh/02/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/hard_zh/02/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-hard">03</span></td><td class="txt-col"><div class="utt-text">老史捞石老师老是叫老史去捞石，老史老是没有去捞石。老史老是骗老师，老师老是说老史不老实。</div><div class="utt-meta">Seed-TTS-Eval (Hard) &middot; raokouling-0032</div></td><td><audio controls preload="none" src="audio/hard_zh/03/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/hard_zh/03/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/hard_zh/03/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/hard_zh/03/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/hard_zh/03/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/hard_zh/03/rsi.wav"></audio></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+    
+        <div class="subtable-block">
+          <h3>3C. English</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="id-th">#</th>
+                  <th class="txt-th">Text</th>
+                  <th>Reference<br>Prompt</th>
+                  <th>CosyVoice3<br>(Official)</th>
+                  <th>Ming-3.0-TTS<br>(0.5B)</th>
+                  <th>CosyVoice3<br>(Same-Data SFT)</th>
+                  <th>Syllable-Thinking<br>(Stage&nbsp;1, 1&times;)</th>
+                  <th class="hl">Dual-Loop RSI<br>(Active)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="id-col"><span class="id-pill is-hard">01</span></td><td class="txt-col"><div class="utt-text">She opened the dusty journal she had found in her grandmother&#x27;s attic and was transported to a world of secret romances and wartime adventures.</div><div class="utt-meta">MiniMax &middot; minimax_en_066</div></td><td><audio controls preload="none" src="audio/hard_en/01/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/hard_en/01/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/hard_en/01/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/hard_en/01/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/hard_en/01/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/hard_en/01/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-hard">02</span></td><td class="txt-col"><div class="utt-text">The president announced a comprehensive infrastructure plan today that aims to rebuild roads and bridges across the nation over the next decade.</div><div class="utt-meta">MiniMax &middot; minimax_en_046</div></td><td><audio controls preload="none" src="audio/hard_en/02/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/hard_en/02/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/hard_en/02/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/hard_en/02/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/hard_en/02/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/hard_en/02/rsi.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-hard">03</span></td><td class="txt-col"><div class="utt-text">The detective examined the crime scene carefully, noticing a small detail that everyone else had overlooked, which would ultimately solve the case.</div><div class="utt-meta">MiniMax &middot; minimax_en_067</div></td><td><audio controls preload="none" src="audio/hard_en/03/prompt.wav"></audio></td><td><audio controls preload="none" src="audio/hard_en/03/cv3_off.wav"></audio></td><td><audio controls preload="none" src="audio/hard_en/03/ming3.wav"></audio></td><td><audio controls preload="none" src="audio/hard_en/03/cv3_sft.wav"></audio></td><td><audio controls preload="none" src="audio/hard_en/03/stage1.wav"></audio></td><td><audio controls preload="none" src="audio/hard_en/03/rsi.wav"></audio></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+    <!-- SECTION 4: SURGICAL PRONUNCIATION EDITING -->
+    <h2 id="sec-edit">4. Surgical Pronunciation Editing</h2>
+    <p class="sec-desc">Because Syllable-Thinking TTS explicitly exposes closed-set phoneme slots before each unit's speech tokens, users can perform <strong>zero-training surgical edits</strong>&mdash;overriding a single Cantonese Jyutping, Mandarin Pinyin, or English CMU reading while keeping surrounding prosody and speaker timbre intact.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="id-th">#</th>
+            <th class="txt-th">Text</th>
+            <th>Reference<br>Prompt</th>
+            <th>Reading A</th>
+            <th class="hl">Reading B (Edited)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="id-col"><span class="id-pill is-edit">01</span></td><td class="txt-col"><div class="utt-text">佢好鍾意讀書。</div></td><td><audio controls preload="none" src="audio/editing/01/prompt.wav"></audio></td><td><div class="mini-cap">[好] = hou2</div><audio controls preload="none" src="audio/editing/01/original.wav"></audio></td><td><div class="mini-cap is-hl">[好] = hou3</div><audio controls preload="none" src="audio/editing/01/edited.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-edit">02</span></td><td class="txt-col"><div class="utt-text">呢位部長嘅演講非常長。</div></td><td><audio controls preload="none" src="audio/editing/02/prompt.wav"></audio></td><td><div class="mini-cap">部[長] = coeng4</div><audio controls preload="none" src="audio/editing/02/original.wav"></audio></td><td><div class="mini-cap is-hl">部[長] = zoeng2</div><audio controls preload="none" src="audio/editing/02/edited.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-edit">03</span></td><td class="txt-col"><div class="utt-text">船缠南岸船难还，若要缠船伴俺还。</div></td><td><audio controls preload="none" src="audio/editing/03/prompt.wav"></audio></td><td><div class="mini-cap">[还] = hai2</div><audio controls preload="none" src="audio/editing/03/original.wav"></audio></td><td><div class="mini-cap is-hl">[还] = huan2</div><audio controls preload="none" src="audio/editing/03/edited.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-edit">04</span></td><td class="txt-col"><div class="utt-text">大幅度削减其他污染物的排放。</div></td><td><audio controls preload="none" src="audio/editing/04/prompt.wav"></audio></td><td><div class="mini-cap">[削]减 = xiao1</div><audio controls preload="none" src="audio/editing/04/original.wav"></audio></td><td><div class="mini-cap is-hl">[削]减 = xue1</div><audio controls preload="none" src="audio/editing/04/edited.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-edit">05</span></td><td class="txt-col"><div class="utt-text">这条河很长，河边的树长得很高。</div></td><td><audio controls preload="none" src="audio/editing/05/prompt.wav"></audio></td><td><div class="mini-cap">[长]得 = chang2</div><audio controls preload="none" src="audio/editing/05/original.wav"></audio></td><td><div class="mini-cap is-hl">[长]得 = zhang3</div><audio controls preload="none" src="audio/editing/05/edited.wav"></audio></td></tr>
+<tr><td class="id-col"><span class="id-pill is-edit">06</span></td><td class="txt-col"><div class="utt-text">He gave a bow before leaving the stage.</div></td><td><audio controls preload="none" src="audio/editing/06/prompt.wav"></audio></td><td><div class="mini-cap">bow = B OW1 (/boʊ/)</div><audio controls preload="none" src="audio/editing/06/original.wav"></audio></td><td><div class="mini-cap is-hl">bow = B AW1 (/baʊ/)</div><audio controls preload="none" src="audio/editing/06/edited.wav"></audio></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer>
+      Anonymous companion demonstration page for peer review. All audio clips are stripped of container metadata and loudness-normalized to &minus;23.0&nbsp;LUFS (EBU&nbsp;R128), 24&nbsp;kHz mono PCM WAV.
+    </footer>
+  </div>
+
+  <script>
+    // Auto-pause other audio/video elements so clips never play over each other
+    document.addEventListener("play", (e) => {
+      const media = document.querySelectorAll("audio, video");
+      media.forEach((el) => {
+        if (el !== e.target && !el.paused) el.pause();
+      });
+    }, true);
+  </script>
+</body>
+</html>
